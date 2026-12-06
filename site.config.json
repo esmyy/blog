@@ -1,0 +1,34 @@
+{
+  "title": "esmyy",
+  "tagline": "It is me, YueYue.",
+  "description": "It is me, YueYue.",
+  "author": "Yueyue",
+  "nameNote": "esmyy · It is me, Yueyue.",
+  "site": "https://esmyy.com",
+  "base": "/",
+  "epigraph": [
+    "四季循环",
+    "风雨皆过",
+    "坐而望之",
+    "日出日落皆美好",
+    "起而行之",
+    "云卷云舒是自然",
+    "且以此文作制茶酿酒的原料",
+    "待来日半百，既有陈茶佳酿，亦有二三故事"
+  ],
+  "giscus": {
+    "repo": "esmyy/blog",
+    "repoId": "R_kgDOMTlKgA",
+    "category": "Announcements",
+    "categoryId": "DIC_kwDOMTlKgM4DM0Ot"
+  },
+  "analytics": {
+    "enableBusuanzi": true,
+    "umamiScriptURL": "https://cloud.umami.is/script.js",
+    "umamiWebsiteId": "9b82bcdc-115d-418e-a0bf-6102f0ed3fa1",
+    "posthogKey": "phc_kPVcaYjbj4xoK6m3aqePcLiFhTNVS5uTtqgfx5KPmwDY",
+    "posthogHost": "https://us.i.posthog.com",
+    "posthogSessionReplay": false,
+    "goatcounterCode": ""
+  }
+}

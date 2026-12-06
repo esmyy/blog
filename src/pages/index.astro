@@ -1,0 +1,144 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import notesData from '../data/notes.json';
+import { estimateReadingMinutes, withBase } from '../lib/site';
+
+interface PublicNote {
+  id: string;
+  date: string;
+  time: string;
+  text: string;
+  tags?: string[];
+}
+
+const posts = (await getCollection('posts')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const allNotes = (notesData as PublicNote[]) || [];
+const notes = allNotes.slice(0, 5);
+const [latest, ...rest] = posts;
+const hasNotes = notes.length > 0;
+---
+
+<BaseLayout activeNav="posts">
+  {posts.length === 0 && !hasNotes ? (
+    <p class="text-sm" style="color: var(--b-muted);">暂无内容。</p>
+  ) : (
+    <div class:list={['grid grid-cols-1 gap-8 items-start', hasNotes && 'lg:grid-cols-[minmax(0,1fr)_280px]']}>
+      <!-- Articles Column -->
+      <section class:list={['min-w-0', hasNotes && 'order-2 lg:order-1']}>
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--b-muted);">文章</div>
+          {posts.length > 0 && (
+            <a href={withBase('archive/')} class="text-xs hover:underline" style="color: var(--b-accent);">全部归档 →</a>
+          )}
+        </div>
+
+        {posts.length === 0 ? (
+          <p class="text-sm" style="color: var(--b-muted);">暂无文章。</p>
+        ) : (
+          <div>
+            {latest && (
+              <a
+                href={withBase(`posts/${latest.data.slug}/`)}
+                class="group block rounded-xl p-5 border transition"
+                style="background: var(--b-surface); border-color: var(--b-border);"
+              >
+                <div class="flex flex-wrap items-center gap-2 text-xs mb-2" style="color: var(--b-muted);">
+                  <time class="tabular-nums" datetime={latest.data.date.toISOString()}>
+                    {latest.data.date.toISOString().slice(0, 10)}
+                  </time>
+                  <span>·</span>
+                  <span>{estimateReadingMinutes(latest.body)} 分钟阅读</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-semibold leading-snug mb-1.5 group-hover:underline" style="text-underline-offset: 4px;">
+                  {latest.data.title}
+                </h2>
+                {latest.data.summary && (
+                  <p class="text-sm leading-relaxed mb-3" style="color: var(--b-muted);">{latest.data.summary}</p>
+                )}
+                {latest.data.tags.length > 0 && (
+                  <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--b-muted);">
+                    {latest.data.tags.map((tag) => (
+                      <span class="px-2 py-0.5 rounded" style="background: var(--b-bg);">#{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </a>
+            )}
+
+            {rest.length > 0 && (
+              <div class="mt-2">
+                {rest.map((post) => (
+                  <a
+                    href={withBase(`posts/${post.data.slug}/`)}
+                    class="group block py-5 border-b transition"
+                    style="border-color: var(--b-border);"
+                  >
+                    <div class="flex flex-wrap items-center gap-2 text-xs mb-2" style="color: var(--b-muted);">
+                      <time class="tabular-nums" datetime={post.data.date.toISOString()}>
+                        {post.data.date.toISOString().slice(0, 10)}
+                      </time>
+                      <span>·</span>
+                      <span>{estimateReadingMinutes(post.body)} 分钟阅读</span>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-semibold leading-snug mb-1.5 group-hover:underline" style="text-underline-offset: 4px;">
+                      {post.data.title}
+                    </h2>
+                    {post.data.summary && (
+                      <p class="text-sm leading-relaxed mb-3" style="color: var(--b-muted);">{post.data.summary}</p>
+                    )}
+                    {post.data.tags.length > 0 && (
+                      <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--b-muted);">
+                        {post.data.tags.map((tag) => (
+                          <span class="px-2 py-0.5 rounded" style="background: var(--b-surface);">#{tag}</span>
+                        ))}
+                      </div>
+                    )}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <!-- Recent Daily Notes Stream -->
+      {hasNotes && (
+        <aside class="order-1 lg:order-2 lg:sticky lg:top-8 min-w-0" aria-label="近期随笔">
+          <div class="flex items-center justify-between mb-3">
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style="color: var(--b-muted);">
+              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--b-accent);"></span>
+              近期随笔
+            </div>
+            <a href={withBase('notes/')} class="text-xs hover:underline" style="color: var(--b-accent);">
+              全部 ({allNotes.length}) →
+            </a>
+          </div>
+          <div class="space-y-3">
+            {notes.map((note) => (
+              <article class="rounded-xl border p-3.5 text-sm" style="background: var(--b-surface); border-color: var(--b-border);">
+                <div class="text-xs tabular-nums mb-1" style="color: var(--b-muted);">
+                  {note.date.slice(5)} {note.time}
+                </div>
+                <div class="space-y-1.5 leading-relaxed text-[13.5px]">
+                  {note.text.split(/\n+/).filter(Boolean).map((para) => (
+                    <p>{para}</p>
+                  ))}
+                </div>
+                {note.tags && note.tags.length > 0 && (
+                  <div class="flex flex-wrap gap-1.5 mt-2 text-xs" style="color: var(--b-muted);">
+                    {note.tags.map((tag) => (
+                      <span>#{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
+  )}
+</BaseLayout>

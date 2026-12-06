@@ -1,0 +1,116 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { estimateReadingMinutes, withBase } from '../lib/site';
+
+const posts = (await getCollection('posts')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+
+const tagCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.data.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+  }
+}
+const tags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
+---
+
+<BaseLayout title="标签" activeNav="tags">
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-xl font-bold">标签</h1>
+      <p class="text-xs mt-1" style="color: var(--b-muted);">共 {tags.length} 个标签</p>
+    </div>
+
+    <div class="flex flex-wrap gap-2 text-xs" role="group" aria-label="按标签筛选">
+      <button
+        type="button"
+        class="tag-filter-btn px-2.5 py-1 rounded-full cursor-pointer transition"
+        data-tag=""
+        style="background: var(--b-accent); color: #fff; font-weight: 600;"
+      >全部 ({posts.length})</button>
+      {tags.map(([tag, count]) => (
+        <button
+          type="button"
+          class="tag-filter-btn px-2.5 py-1 rounded-full cursor-pointer transition"
+          data-tag={tag}
+          style="background: var(--b-surface); color: var(--b-muted);"
+        >
+          #{tag} <span class="opacity-70">{count}</span>
+        </button>
+      ))}
+    </div>
+
+    <div id="tagged-posts">
+      {posts.map((post) => (
+        <div data-post-tags={JSON.stringify(post.data.tags)}>
+          <a
+            href={withBase(`posts/${post.data.slug}/`)}
+            class="group block py-5 border-b transition"
+            style="border-color: var(--b-border);"
+          >
+            <div class="flex flex-wrap items-center gap-2 text-xs mb-2" style="color: var(--b-muted);">
+              <time class="tabular-nums" datetime={post.data.date.toISOString()}>
+                {post.data.date.toISOString().slice(0, 10)}
+              </time>
+              <span>·</span>
+              <span>{estimateReadingMinutes(post.body)} 分钟阅读</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-semibold leading-snug mb-1.5 group-hover:underline" style="text-underline-offset: 4px;">
+              {post.data.title}
+            </h2>
+            {post.data.summary && (
+              <p class="text-sm leading-relaxed mb-3" style="color: var(--b-muted);">{post.data.summary}</p>
+            )}
+            {post.data.tags.length > 0 && (
+              <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--b-muted);">
+                {post.data.tags.map((tag) => (
+                  <span class="px-2 py-0.5 rounded" style="background: var(--b-surface);">#{tag}</span>
+                ))}
+              </div>
+            )}
+          </a>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      const buttons = Array.from(document.querySelectorAll('.tag-filter-btn'));
+      const items = Array.from(document.querySelectorAll('#tagged-posts > div'));
+
+      function applyTag(tag) {
+        buttons.forEach((btn) => {
+          const active = (btn.dataset.tag || '') === tag;
+          btn.style.background = active ? 'var(--b-accent)' : 'var(--b-surface)';
+          btn.style.color = active ? '#fff' : 'var(--b-muted)';
+          btn.style.fontWeight = active ? '600' : '400';
+        });
+        items.forEach((item) => {
+          if (!tag) {
+            item.style.display = '';
+            return;
+          }
+          const tags = JSON.parse(item.dataset.postTags || '[]');
+          item.style.display = tags.includes(tag) ? '' : 'none';
+        });
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.tag || '';
+          const url = new URL(window.location.href);
+          if (next) url.searchParams.set('tag', next);
+          else url.searchParams.delete('tag');
+          history.replaceState({}, '', url);
+          applyTag(next);
+        });
+      });
+
+      const initial = new URLSearchParams(window.location.search).get('tag') || '';
+      if (initial) applyTag(initial);
+    })();
+  </script>
+</BaseLayout>

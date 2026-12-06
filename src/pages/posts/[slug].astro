@@ -1,0 +1,166 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Giscus from '../../components/Giscus.astro';
+import siteConfig from '../../../site.config.json';
+import { estimateReadingMinutes, withBase } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('posts')).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+  );
+  return posts.map((post, idx) => ({
+    params: { slug: post.data.slug },
+    props: {
+      post,
+      prevPost: posts[idx + 1] || null,
+      nextPost: posts[idx - 1] || null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const readingMinutes = estimateReadingMinutes(post.body);
+const dateStr = post.data.date.toISOString().slice(0, 10);
+const updatedStr = post.data.updated?.toISOString().slice(0, 10);
+const showPageViews = siteConfig.analytics?.enableBusuanzi !== false;
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.summary || post.data.title}
+  activeNav="posts"
+>
+  <div class:list={['grid grid-cols-1 gap-8 items-start', tocHeadings.length > 0 && 'lg:grid-cols-[minmax(0,1fr)_200px]']}>
+    <article class="min-w-0">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-snug mb-3">{post.data.title}</h1>
+
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs pb-5 mb-6 border-b" style="color: var(--b-muted); border-color: var(--b-border);">
+        <time class="tabular-nums" datetime={post.data.date.toISOString()}>{dateStr}</time>
+        {updatedStr && updatedStr !== dateStr && <span>· 更新于 {updatedStr}</span>}
+        <span>· {readingMinutes} 分钟阅读</span>
+        {showPageViews && (
+          <span id="busuanzi_container_page_pv" style="display:none;">· <span id="busuanzi_value_page_pv"></span> 次阅读</span>
+        )}
+        {post.data.tags.length > 0 && (
+          <div class="flex flex-wrap gap-1.5">
+            {post.data.tags.map((tag) => (
+              <a
+                class="px-2 py-0.5 rounded hover:underline"
+                style="background: var(--b-surface);"
+                href={`${withBase('tags/')}?tag=${encodeURIComponent(tag)}`}
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div class="blog-prose text-[15px]">
+        <Content />
+      </div>
+
+      {(prevPost || nextPost) && (
+        <nav class="mt-10 pt-6 border-t grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs" style="border-color: var(--b-border);" aria-label="相邻文章">
+          <div>
+            {prevPost && (
+              <a
+                class="block w-full text-left p-3.5 rounded-xl border hover:opacity-90 transition"
+                style="border-color: var(--b-border); background: var(--b-surface);"
+                href={withBase(`posts/${prevPost.data.slug}/`)}
+              >
+                <div style="color: var(--b-muted);">← 上一篇</div>
+                <div class="font-medium mt-1 line-clamp-1">{prevPost.data.title}</div>
+              </a>
+            )}
+          </div>
+          <div>
+            {nextPost && (
+              <a
+                class="block w-full text-right p-3.5 rounded-xl border hover:opacity-90 transition"
+                style="border-color: var(--b-border); background: var(--b-surface);"
+                href={withBase(`posts/${nextPost.data.slug}/`)}
+              >
+                <div style="color: var(--b-muted);">下一篇 →</div>
+                <div class="font-medium mt-1 line-clamp-1">{nextPost.data.title}</div>
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
+
+      <Giscus mapping="pathname" heading="评论" />
+    </article>
+
+    {tocHeadings.length > 0 && (
+      <aside class="hidden lg:block sticky top-8 text-xs" aria-label="文章目录">
+        <div class="font-semibold mb-2.5" style="color: var(--b-muted);">目录</div>
+        <ul class="space-y-1 border-l" style="border-color: var(--b-border);">
+          {tocHeadings.map((h) => (
+            <li>
+              <a
+                href={`#${h.slug}`}
+                data-toc-slug={h.slug}
+                onclick={`window.__blogTrack && window.__blogTrack('toc_jump', { heading: ${JSON.stringify(h.text)} })`}
+                class:list={['toc-link block py-1 border-l-2 -ml-px transition', h.depth === 3 ? 'pl-5' : 'pl-3']}
+              >
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    )}
+  </div>
+
+  {tocHeadings.length > 0 && (
+    <script is:inline>
+      (function () {
+        const links = Array.from(document.querySelectorAll('[data-toc-slug]'));
+        const targets = links
+          .map((link) => document.getElementById(link.getAttribute('data-toc-slug') || ''))
+          .filter(Boolean);
+        if (!targets.length) return;
+
+        function setActive(id) {
+          links.forEach((link) => {
+            link.classList.toggle('active', link.getAttribute('data-toc-slug') === id);
+          });
+        }
+
+        setActive(targets[0].id);
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries.find((e) => e.isIntersecting);
+            if (visible) setActive(visible.target.id);
+          },
+          { rootMargin: '0px 0px -70% 0px', threshold: 0.1 }
+        );
+        targets.forEach((el) => observer.observe(el));
+      })();
+    </script>
+  )}
+
+  <script is:inline define:vars={{ postSlug: post.data.slug, postTitle: post.data.title, readingMinutes }}>
+    (function () {
+      let reported = false;
+      function checkDepth() {
+        if (reported) return;
+        const doc = document.documentElement;
+        const maxScroll = doc.scrollHeight - window.innerHeight;
+        if (maxScroll <= 120 || (window.scrollY / maxScroll) >= 0.8) {
+          reported = true;
+          if (window.__blogTrack) {
+            window.__blogTrack('post_read_80', { slug: postSlug, title: postTitle, readingMinutes });
+          }
+          window.removeEventListener('scroll', checkDepth);
+        }
+      }
+      window.addEventListener('scroll', checkDepth, { passive: true });
+      setTimeout(checkDepth, 4000);
+    })();
+  </script>
+</BaseLayout>

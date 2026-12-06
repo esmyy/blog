@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Giscus from '../components/Giscus.astro';
+---
+
+<BaseLayout title="留言板" description="欢迎在这里打个招呼、聊聊文章或留下建议。" activeNav="guestbook">
+  <div>
+    <h1 class="text-xl font-bold mb-1.5">留言板</h1>
+    <p class="text-sm" style="color: var(--b-muted);">欢迎在这里打个招呼、聊聊文章，或推荐你最近喜欢的书和工具。</p>
+    <Giscus mapping="specific" term="guestbook" heading="留言" />
+  </div>
+</BaseLayout>

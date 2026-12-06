@@ -1,0 +1,353 @@
+---
+import { getCollection } from 'astro:content';
+import siteConfig from '../../site.config.json';
+import notesData from '../data/notes.json';
+import { withBase } from '../lib/site';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  activeNav?: 'posts' | 'notes' | 'archive' | 'tags' | 'guestbook' | 'about';
+}
+
+const {
+  title,
+  description = siteConfig.description || siteConfig.tagline || siteConfig.title,
+  activeNav = 'posts',
+} = Astro.props;
+
+const pageTitle = title
+  ? `${title} · ${siteConfig.title}`
+  : (siteConfig.tagline ? `${siteConfig.title} · ${siteConfig.tagline}` : siteConfig.title);
+
+const year = new Date().getFullYear();
+const searchIndexUrl = withBase('search-index.json');
+const postPrefix = withBase('posts/');
+const allPosts = await getCollection('posts');
+const allPages = await getCollection('pages');
+const hasPosts = allPosts.length > 0;
+const hasTags = allPosts.some((p) => p.data.tags.length > 0);
+const hasNotes = Array.isArray(notesData) && notesData.length > 0;
+const epigraph = Array.isArray(siteConfig.epigraph) ? siteConfig.epigraph : [];
+const hasAbout = allPages.some((p) => p.id === 'about' || p.id.endsWith('/about')) || epigraph.length > 0;
+const giscus = siteConfig.giscus || { repo: '', repoId: '', category: '', categoryId: '' };
+const hasGuestbook = Boolean(giscus.repo && giscus.repoId && giscus.categoryId);
+const analytics = siteConfig.analytics || {
+  enableBusuanzi: true,
+  umamiScriptURL: '',
+  umamiWebsiteId: '',
+  posthogKey: '',
+  posthogHost: 'https://us.i.posthog.com',
+  posthogSessionReplay: false,
+  goatcounterCode: '',
+};
+const posthogKey = analytics.posthogKey || '';
+const rawPosthogHost = (analytics.posthogHost || 'https://us.i.posthog.com').replace(/\/+$/, '');
+const posthogHost = rawPosthogHost === 'https://us.posthog.com'
+  ? 'https://us.i.posthog.com'
+  : rawPosthogHost === 'https://eu.posthog.com'
+    ? 'https://eu.i.posthog.com'
+    : rawPosthogHost;
+const posthogSessionReplay = Boolean(analytics.posthogSessionReplay);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{pageTitle}</title>
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={withBase('rss.xml')} />
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('blog-theme');
+          if (saved === 'paper' || saved === 'ink') {
+            document.documentElement.setAttribute('data-theme', saved);
+          }
+        } catch {}
+      })();
+    </script>
+    {analytics.umamiScriptURL && analytics.umamiWebsiteId && (
+      <script defer src={analytics.umamiScriptURL} data-website-id={analytics.umamiWebsiteId}></script>
+    )}
+    {posthogKey && (
+      <script is:inline define:vars={{ posthogKey, posthogHost, posthogSessionReplay }}>
+        !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+        window.posthog.init(posthogKey, {
+          api_host: posthogHost,
+          person_profiles: 'identified_only',
+          capture_pageview: true,
+          capture_pageleave: true,
+          disable_session_recording: !posthogSessionReplay,
+        });
+      </script>
+    )}
+    {analytics.goatcounterCode && (
+      <script data-goatcounter={`https://${analytics.goatcounterCode}.goatcounter.com/count`} async src="https://gc.zgo.at/count.js"></script>
+    )}
+    {analytics.enableBusuanzi && (
+      <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    )}
+    <script is:inline>
+      window.__blogTrack = function (name, props) {
+        try { if (window.umami && typeof window.umami.track === 'function') window.umami.track(name, props || {}); } catch {}
+        try { if (window.posthog && typeof window.posthog.capture === 'function') window.posthog.capture(name, props || {}); } catch {}
+      };
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <div class="w-full max-w-5xl mx-auto px-5 sm:px-8 flex-1 flex flex-col">
+      <!-- Header -->
+      <header class="border-b py-5 flex flex-wrap items-center justify-between gap-3" style="border-color: var(--b-border);">
+        <a href={withBase('')} class="group">
+          <div class="text-lg font-bold tracking-tight group-hover:opacity-80">{siteConfig.title}</div>
+          {siteConfig.tagline && (
+            <div class="text-xs" style="color: var(--b-muted);">{siteConfig.tagline}</div>
+          )}
+        </a>
+
+        <nav class="flex flex-wrap items-center gap-1 sm:gap-1.5 text-xs" aria-label="主导航">
+          <a
+            href={withBase('')}
+            class="px-2.5 py-1.5 rounded-md transition"
+            style={activeNav === 'posts' ? 'background: var(--b-accent-soft); color: var(--b-accent); font-weight: 600;' : 'color: var(--b-muted);'}
+          >文章</a>
+
+          {hasNotes && (
+            <a
+              href={withBase('notes/')}
+              class="px-2.5 py-1.5 rounded-md transition"
+              style={activeNav === 'notes' ? 'background: var(--b-accent-soft); color: var(--b-accent); font-weight: 600;' : 'color: var(--b-muted);'}
+            >随笔</a>
+          )}
+
+          {hasPosts && (
+            <a
+              href={withBase('archive/')}
+              class="px-2.5 py-1.5 rounded-md transition"
+              style={activeNav === 'archive' ? 'background: var(--b-accent-soft); color: var(--b-accent); font-weight: 600;' : 'color: var(--b-muted);'}
+            >归档</a>
+          )}
+
+          {hasTags && (
+            <a
+              href={withBase('tags/')}
+              class="px-2.5 py-1.5 rounded-md transition"
+              style={activeNav === 'tags' ? 'background: var(--b-accent-soft); color: var(--b-accent); font-weight: 600;' : 'color: var(--b-muted);'}
+            >标签</a>
+          )}
+
+          {hasGuestbook && (
+            <a
+              href={withBase('guestbook/')}
+              class="px-2.5 py-1.5 rounded-md transition"
+              style={activeNav === 'guestbook' ? 'background: var(--b-accent-soft); color: var(--b-accent); font-weight: 600;' : 'color: var(--b-muted);'}
+            >留言板</a>
+          )}
+
+          {hasAbout && (
+            <a
+              href={withBase('about/')}
+              class="px-2.5 py-1.5 rounded-md transition"
+              style={activeNav === 'about' ? 'background: var(--b-accent-soft); color: var(--b-accent); font-weight: 600;' : 'color: var(--b-muted);'}
+            >关于</a>
+          )}
+
+          {hasPosts && (
+            <button
+              type="button"
+              id="open-search"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border transition cursor-pointer"
+              style="border-color: var(--b-border); background: var(--b-surface); color: var(--b-muted);"
+              aria-label="搜索文章"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <span>搜索</span>
+              <kbd class="hidden sm:inline px-1 rounded text-[11px] opacity-80" style="border: 1px solid var(--b-border);">⌘K</kbd>
+            </button>
+          )}
+
+          <button
+            type="button"
+            id="theme-toggle"
+            class="inline-flex items-center justify-center w-7 h-7 rounded-md border transition cursor-pointer"
+            style="border-color: var(--b-border); background: var(--b-surface); color: var(--b-muted);"
+            title="切换浅色/深色主题"
+            aria-label="切换浅色或深色主题"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Main -->
+      <main class="py-8 flex-1 min-w-0">
+        <slot />
+      </main>
+
+      <!-- Footer -->
+      <footer class="border-t py-5 flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color: var(--b-border); color: var(--b-muted);">
+        <div class="tabular-nums flex flex-wrap items-center gap-1.5">
+          <span>© {year} {siteConfig.author}</span>
+          {analytics.enableBusuanzi && (
+            <>
+              <span id="busuanzi_container_site_pv" style="display:none;">· 访问 <span id="busuanzi_value_site_pv"></span></span>
+              <span id="busuanzi_container_site_uv" style="display:none;">· 访客 <span id="busuanzi_value_site_uv"></span></span>
+            </>
+          )}
+        </div>
+        <div class="flex items-center gap-4">
+          {hasGuestbook && <a href={withBase('guestbook/')} class="hover:underline">留言板</a>}
+          {hasAbout && <a href={withBase('about/')} class="hover:underline">关于</a>}
+          {hasPosts && <a href={withBase('rss.xml')} class="hover:underline" onclick="window.__blogTrack && window.__blogTrack('rss_click')">RSS</a>}
+        </div>
+      </footer>
+    </div>
+
+    <!-- Cmd+K Epigraph & Search Dialog -->
+    <dialog id="search-dialog" class="cmdk-dialog">
+      {hasPosts && (
+        <div class="flex items-center gap-2.5 px-4 py-3 border-b" style="border-color: var(--b-border);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--b-muted);">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="搜索文章标题、标签或正文…"
+            autocomplete="off"
+            class="w-full bg-transparent outline-none text-sm"
+            style="color: var(--b-text);"
+          />
+          <button
+            type="button"
+            id="close-search"
+            class="text-xs px-1.5 py-0.5 rounded border cursor-pointer"
+            style="border-color: var(--b-border); color: var(--b-muted);"
+          >ESC</button>
+        </div>
+      )}
+
+      {epigraph.length > 0 && (
+        <div id="cmdk-epigraph" class="px-6 py-7 text-center">
+          <div class="text-xs font-semibold mb-1" style="color: var(--b-accent);">Hi there 👋</div>
+          {siteConfig.nameNote && (
+            <div class="text-xs mb-3.5" style="color: var(--b-muted);">{siteConfig.nameNote}</div>
+          )}
+          <div class="font-epigraph space-y-1.5 text-[15px] leading-relaxed">
+            {epigraph.map((line) => (
+              <p>{line}</p>
+            ))}
+          </div>
+          <div class="mt-4 text-xs" style="color: var(--b-muted);">
+            {hasPosts ? '输入关键词可即时检索文章 · ESC 关闭' : 'ESC 关闭'}
+          </div>
+        </div>
+      )}
+
+      <div id="search-results" class="max-h-80 overflow-y-auto divide-y" style="border-color: var(--b-border);"></div>
+    </dialog>
+
+    <script is:inline define:vars={{ searchIndexUrl, postPrefix, hasPosts }}>
+      (function () {
+        const dialog = document.getElementById('search-dialog');
+        const input = document.getElementById('search-input');
+        const epigraphEl = document.getElementById('cmdk-epigraph');
+        const resultsEl = document.getElementById('search-results');
+        const openBtn = document.getElementById('open-search');
+        const closeBtn = document.getElementById('close-search');
+        const themeBtn = document.getElementById('theme-toggle');
+        let indexCache = null;
+
+        themeBtn?.addEventListener('click', () => {
+          const root = document.documentElement;
+          const current = root.getAttribute('data-theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const next = current === 'ink' ? 'paper' : current === 'paper' ? 'ink' : (prefersDark ? 'paper' : 'ink');
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('blog-theme', next); } catch {}
+        });
+
+        async function loadIndex() {
+          if (indexCache) return indexCache;
+          try {
+            const resp = await fetch(searchIndexUrl);
+            indexCache = await resp.json();
+          } catch {
+            indexCache = [];
+          }
+          return indexCache;
+        }
+
+        function escapeHtml(str) {
+          return (str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        async function renderResults(query) {
+          const trimmed = (query || '').trim();
+          if (!trimmed && epigraphEl) {
+            epigraphEl.style.display = '';
+            resultsEl.innerHTML = '';
+            return;
+          }
+          if (epigraphEl) epigraphEl.style.display = 'none';
+          if (!hasPosts) return;
+
+          const items = await loadIndex();
+          const terms = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+          const hits = items.filter(item => {
+            if (!terms.length) return true;
+            const hay = `${item.title} ${item.summary} ${(item.tags || []).join(' ')} ${item.excerpt}`.toLowerCase();
+            return terms.every(t => hay.includes(t));
+          });
+          if (!hits.length) {
+            resultsEl.innerHTML = `<div class="p-6 text-center text-xs" style="color:var(--b-muted);">未找到相关文章</div>`;
+            return;
+          }
+          resultsEl.innerHTML = hits.slice(0, 20).map(item => `
+            <a class="block px-4 py-3 transition hover:opacity-90" style="border-color:var(--b-border);" href="${postPrefix}${encodeURIComponent(item.slug)}/">
+              <div class="flex items-center justify-between gap-2 text-xs mb-0.5" style="color:var(--b-muted);">
+                <span>${(item.tags || []).map(t => '#' + escapeHtml(t)).join(' ')}</span>
+                <span class="tabular-nums">${escapeHtml(item.date)}</span>
+              </div>
+              <div class="text-sm font-medium">${escapeHtml(item.title)}</div>
+              ${item.summary ? `<div class="text-xs mt-0.5 line-clamp-1" style="color:var(--b-muted);">${escapeHtml(item.summary)}</div>` : ''}
+            </a>
+          `).join('');
+        }
+
+        function openModal() {
+          if (!dialog || dialog.open) return;
+          dialog.showModal();
+          if (input) input.value = '';
+          renderResults('');
+          if (input) input.focus();
+          if (window.__blogTrack) window.__blogTrack('search_open');
+        }
+
+        openBtn?.addEventListener('click', openModal);
+        closeBtn?.addEventListener('click', () => dialog?.close());
+        dialog?.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+        input?.addEventListener('input', (e) => renderResults(e.target.value));
+        window.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (dialog?.open) dialog.close();
+            else openModal();
+          }
+        }, true);
+      })();
+    </script>
+  </body>
+</html>

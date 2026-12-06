@@ -1,0 +1,55 @@
+---
+import siteConfig from '../../site.config.json';
+
+interface Props {
+  mapping?: 'pathname' | 'specific';
+  term?: string;
+  heading?: string;
+}
+
+const { mapping = 'pathname', term, heading = '评论' } = Astro.props;
+const giscus = siteConfig.giscus || { repo: '', repoId: '', category: '', categoryId: '' };
+const isConfigured = Boolean(giscus.repo && giscus.repoId && giscus.categoryId);
+const isDev = import.meta.env.DEV;
+---
+
+{(isConfigured || isDev) && (
+  <section class="mt-10 pt-8 border-t" style="border-color: var(--b-border);" aria-label={heading}>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <h2 class="text-base font-semibold">{heading}</h2>
+      <span class="inline-flex items-center gap-1.5 text-xs" style="color: var(--b-muted);">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.95c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+        </svg>
+        Giscus
+      </span>
+    </div>
+
+    {isConfigured ? (
+      <div class="giscus-wrapper">
+        <script
+          src="https://giscus.app/client.js"
+          data-repo={giscus.repo}
+          data-repo-id={giscus.repoId}
+          data-category={giscus.category || 'Announcements'}
+          data-category-id={giscus.categoryId}
+          data-mapping={mapping}
+          data-term={mapping === 'specific' ? term : undefined}
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="zh-CN"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async
+        ></script>
+      </div>
+    ) : (
+      <p class="text-xs p-4 rounded-xl border border-dashed" style="background: var(--b-surface); border-color: var(--b-border); color: var(--b-muted);">
+        评论区已预留（Giscus）。前往「设置 → 博客 → 评论与留言板」填入 Repo ID 与 Category ID 后自动启用。
+      </p>
+    )}
+  </section>
+)}

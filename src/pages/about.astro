@@ -1,0 +1,52 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import siteConfig from '../../site.config.json';
+import { withBase } from '../lib/site';
+
+const pages = await getCollection('pages');
+const aboutPage = pages.find((p) => p.id === 'about' || p.id.endsWith('/about'));
+const rendered = aboutPage ? await render(aboutPage) : null;
+const Content = rendered?.Content;
+const epigraph = Array.isArray(siteConfig.epigraph) ? siteConfig.epigraph : [];
+const giscus = siteConfig.giscus || { repo: '', repoId: '', category: '', categoryId: '' };
+const hasGuestbook = Boolean(giscus.repo && giscus.repoId && giscus.categoryId);
+---
+
+<BaseLayout title="关于" activeNav="about">
+  <article class="max-w-2xl">
+    <h1 class="text-2xl font-bold mb-5">{aboutPage?.data.title || '关于'}</h1>
+
+    {Content ? (
+      <div class="blog-prose text-[15px]">
+        <Content />
+      </div>
+    ) : (
+      <div>
+        {epigraph.length > 0 && (
+          <section class="rounded-2xl border p-6 mb-6" style="background: var(--b-surface); border-color: var(--b-border);" aria-label="序言">
+            <div class="text-sm font-semibold mb-1" style="color: var(--b-accent);">Hi there 👋</div>
+            {siteConfig.nameNote && (
+              <div class="text-xs mb-3.5" style="color: var(--b-muted);">{siteConfig.nameNote}</div>
+            )}
+            <div class="font-epigraph space-y-1.5 text-[15px] leading-loose">
+              {epigraph.map((line) => (
+                <p>{line}</p>
+              ))}
+            </div>
+          </section>
+        )}
+        <div class="blog-prose text-[15px]">
+          <h2>联系</h2>
+          <ul>
+            <li>站点：<a href={siteConfig.site}>{siteConfig.site.replace(/^https?:\/\//, '')}</a></li>
+            <li>GitHub：<a href="https://github.com/esmyy">@esmyy</a></li>
+            {hasGuestbook && (
+              <li>留言：直接去 <a href={withBase('guestbook/')}>留言板</a> 打招呼</li>
+            )}
+          </ul>
+        </div>
+      </div>
+    )}
+  </article>
+</BaseLayout>

@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+:root {
+  --b-bg: #fcfbf8;
+  --b-surface: #f4f1ea;
+  --b-text: #1c1b18;
+  --b-muted: #6e695f;
+  --b-border: #e6e1d7;
+  --b-accent: #2c5f4b;
+  --b-accent-soft: rgba(44, 95, 75, 0.11);
+  --b-code: #f0ede5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="paper"]) {
+    --b-bg: #131312;
+    --b-surface: #1d1c1a;
+    --b-text: #edeae3;
+    --b-muted: #9b9589;
+    --b-border: #2c2a26;
+    --b-accent: #7cc4a5;
+    --b-accent-soft: rgba(124, 196, 165, 0.14);
+    --b-code: #1a1917;
+  }
+}
+
+:root[data-theme="ink"] {
+  --b-bg: #131312;
+  --b-surface: #1d1c1a;
+  --b-text: #edeae3;
+  --b-muted: #9b9589;
+  --b-border: #2c2a26;
+  --b-accent: #7cc4a5;
+  --b-accent-soft: rgba(124, 196, 165, 0.14);
+  --b-code: #1a1917;
+}
+
+body {
+  background: var(--b-bg);
+  color: var(--b-text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-epigraph {
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+}
+
+.blog-prose h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 84px;
+}
+
+.blog-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 84px;
+}
+
+.blog-prose p {
+  margin-bottom: 1rem;
+  line-height: 1.85;
+}
+
+.blog-prose a {
+  color: var(--b-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.blog-prose blockquote {
+  border-left: 3px solid var(--b-accent);
+  padding: 0.45rem 1rem;
+  margin: 1.25rem 0;
+  color: var(--b-muted);
+  background: var(--b-surface);
+  border-radius: 0 8px 8px 0;
+}
+
+.blog-prose pre {
+  background: var(--b-code);
+  border: 1px solid var(--b-border);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.65;
+  margin: 1.25rem 0;
+}
+
+.blog-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+}
+
+.blog-prose :not(pre) > code {
+  background: var(--b-code);
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+}
+
+.blog-prose ul {
+  list-style: disc;
+  padding-left: 1.35rem;
+  margin-bottom: 1rem;
+}
+
+.blog-prose ol {
+  list-style: decimal;
+  padding-left: 1.35rem;
+  margin-bottom: 1rem;
+}
+
+.blog-prose li {
+  margin-bottom: 0.4rem;
+  line-height: 1.78;
+}
+
+.blog-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  margin: 1.15rem 0;
+}
+
+.toc-link {
+  color: var(--b-muted);
+  border-left-color: transparent;
+}
+
+.toc-link:hover,
+.toc-link.active {
+  color: var(--b-accent);
+  border-left-color: var(--b-accent);
+  font-weight: 600;
+}
+
+dialog.cmdk-dialog {
+  width: min(540px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--b-border);
+  border-radius: 14px;
+  background: var(--b-bg);
+  color: var(--b-text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  margin: 10vh auto auto;
+}
+
+dialog.cmdk-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}

@@ -1,0 +1,55 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/site';
+
+const posts = (await getCollection('posts')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+
+const byYear = new Map<number, typeof posts>();
+for (const post of posts) {
+  const year = post.data.date.getFullYear();
+  const group = byYear.get(year) || [];
+  group.push(post);
+  byYear.set(year, group);
+}
+const years = Array.from(byYear.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout title="归档" activeNav="archive">
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-xl font-bold">归档</h1>
+      <p class="text-xs mt-1" style="color: var(--b-muted);">共 {posts.length} 篇文章</p>
+    </div>
+
+    {years.length === 0 ? (
+      <p class="text-sm" style="color: var(--b-muted);">暂无文章。</p>
+    ) : (
+      <div class="space-y-6">
+        {years.map(([year, items]) => (
+          <section class="space-y-1">
+            <h2 class="text-sm font-semibold pb-2 border-b" style="border-color: var(--b-border);">{year}</h2>
+            <div class="divide-y" style="border-color: var(--b-border);">
+              {items.map((post) => (
+                <a
+                  href={withBase(`posts/${post.data.slug}/`)}
+                  class="group py-3 flex items-center justify-between gap-3"
+                  style="border-color: var(--b-border);"
+                >
+                  <span class="text-sm font-medium group-hover:underline truncate" style="text-underline-offset: 4px;">
+                    {post.data.title}
+                  </span>
+                  <time class="text-xs tabular-nums shrink-0" style="color: var(--b-muted);" datetime={post.data.date.toISOString()}>
+                    {post.data.date.toISOString().slice(5, 10)}
+                  </time>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )}
+  </div>
+</BaseLayout>
