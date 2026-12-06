@@ -59,6 +59,8 @@ const posthogSessionReplay = Boolean(analytics.posthogSessionReplay);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <title>{pageTitle}</title>
+    <link rel="icon" type="image/png" href={withBase('favicon.png')} />
+    <link rel="apple-touch-icon" href={withBase('favicon.png')} />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={withBase('rss.xml')} />
     <script is:inline>
       (function () {
