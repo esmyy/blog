@@ -16,12 +16,25 @@ export function estimateReadingMinutes(markdown: string | undefined): number {
 }
 
 export function plainExcerpt(markdown: string | undefined, maxLen = 400): string {
-  return (markdown || '')
+  const cleaned = (markdown || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^#{1,6}\s+.*$/gm, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/[#>*`_~\-]+/g, ' ')
+    .replace(/[>*`_~]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
+    .trim();
+  if (cleaned.length <= maxLen) return cleaned;
+  return `${cleaned.slice(0, maxLen).trimEnd()}…`;
+}
+
+export function summaryOrExcerpt(
+  summary: string | undefined,
+  body: string | undefined,
+  maxLen = 130
+): string {
+  const s = (summary || '').trim();
+  if (s) return s;
+  return plainExcerpt(body, maxLen);
 }

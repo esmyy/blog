@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import notesData from '../data/notes.json';
-import { estimateReadingMinutes, withBase } from '../lib/site';
+import { estimateReadingMinutes, summaryOrExcerpt, withBase } from '../lib/site';
 
 interface PublicNote {
   id: string;
@@ -55,9 +55,12 @@ const hasNotes = notes.length > 0;
                 <h2 class="text-lg sm:text-xl font-semibold leading-snug mb-1.5 group-hover:underline" style="text-underline-offset: 4px;">
                   {latest.data.title}
                 </h2>
-                {latest.data.summary && (
-                  <p class="text-sm leading-relaxed mb-3" style="color: var(--b-muted);">{latest.data.summary}</p>
-                )}
+                {(() => {
+                  const snippet = summaryOrExcerpt(latest.data.summary, latest.body, 140);
+                  return snippet ? (
+                    <p class="text-sm leading-relaxed mb-3 line-clamp-2" style="color: var(--b-muted);">{snippet}</p>
+                  ) : null;
+                })()}
                 {latest.data.tags.length > 0 && (
                   <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--b-muted);">
                     {latest.data.tags.map((tag) => (
@@ -86,9 +89,12 @@ const hasNotes = notes.length > 0;
                     <h2 class="text-base sm:text-lg font-semibold leading-snug mb-1.5 group-hover:underline" style="text-underline-offset: 4px;">
                       {post.data.title}
                     </h2>
-                    {post.data.summary && (
-                      <p class="text-sm leading-relaxed mb-3" style="color: var(--b-muted);">{post.data.summary}</p>
-                    )}
+                    {(() => {
+                      const snippet = summaryOrExcerpt(post.data.summary, post.body, 130);
+                      return snippet ? (
+                        <p class="text-sm leading-relaxed mb-3 line-clamp-2" style="color: var(--b-muted);">{snippet}</p>
+                      ) : null;
+                    })()}
                     {post.data.tags.length > 0 && (
                       <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--b-muted);">
                         {post.data.tags.map((tag) => (
