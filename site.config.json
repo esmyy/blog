@@ -25,7 +25,7 @@
   "analytics": {
     "umamiScriptURL": "https://cloud.umami.is/script.js",
     "umamiWebsiteId": "9b82bcdc-115d-418e-a0bf-6102f0ed3fa1",
-    "umamiShareURL": "",
+    "umamiShareURL": "https://cloud.umami.is/share/TT5s18qJLQQiaHF0",
     "posthogKey": "phc_kPVcaYjbj4xoK6m3aqePcLiFhTNVS5uTtqgfx5KPmwDY",
     "posthogHost": "https://us.i.posthog.com",
     "posthogSessionReplay": false,
