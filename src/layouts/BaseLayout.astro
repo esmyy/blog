@@ -415,7 +415,12 @@ const posthogSessionReplay = Boolean(analytics.posthogSessionReplay);
             });
             if (pathFilter) params.set('path', pathFilter);
             const url = auth.apiBase + '/websites/' + encodeURIComponent(auth.websiteId) + '/stats?' + params.toString();
-            const res = await fetch(url, { headers: { 'x-umami-share-token': auth.token } });
+            const res = await fetch(url, {
+              headers: {
+                'x-umami-share-token': auth.token,
+                'x-umami-share-context': '1',
+              },
+            });
             if (res.status === 401) return { unauthorized: true };
             if (!res.ok) return null;
             return await res.json();
@@ -454,7 +459,8 @@ const posthogSessionReplay = Boolean(analytics.posthogSessionReplay);
             }
 
             if (pageEl && pagePvEl) {
-              const pathname = window.location.pathname || '/';
+              let pathname = window.location.pathname || '/';
+              try { pathname = decodeURIComponent(pathname); } catch {}
               let pageStats = await query(pathname);
               let pagePv = readMetric(pageStats && pageStats.pageviews);
               if ((pagePv === null || pagePv === 0) && pathname.length > 1 && pathname.endsWith('/')) {
