@@ -1,0 +1,34 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { estimateReadingMinutes, summaryOrExcerpt, withBase } from '../lib/site';
+
+interface Props { post: CollectionEntry<'posts'> }
+const { post } = Astro.props;
+const snippet = summaryOrExcerpt(post.data.summary, post.body);
+---
+<a
+  href={withBase(`posts/${post.data.slug}/`)}
+  class="group block py-5 border-b transition"
+  style="border-color: var(--b-border);"
+>
+  <div class="flex flex-wrap items-center gap-2 text-xs mb-2" style="color: var(--b-muted);">
+    <time class="tabular-nums" datetime={post.data.date.toISOString()}>
+      {post.data.date.toISOString().slice(0, 10)}
+    </time>
+    <span>·</span>
+    <span>{estimateReadingMinutes(post.body)} 分钟阅读</span>
+  </div>
+  <h2 class="text-base sm:text-lg font-semibold leading-snug mb-1.5 group-hover:underline" style="text-underline-offset: 4px;">
+    {post.data.title}
+  </h2>
+  {snippet && (
+    <p class="text-sm leading-relaxed mb-3 line-clamp-2" style="color: var(--b-muted);">{snippet}</p>
+  )}
+  {post.data.tags.length > 0 && (
+    <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--b-muted);">
+      {post.data.tags.map((tag) => (
+        <span class="px-2 py-0.5 rounded" style="background: var(--b-surface);">#{tag}</span>
+      ))}
+    </div>
+  )}
+</a>

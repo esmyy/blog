@@ -1,15 +1,17 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { estimateReadingMinutes, summaryOrExcerpt, withBase } from '../lib/site';
+import PostCard from '../components/PostCard.astro';
+import NoteCard from '../components/NoteCard.astro';
+import { notes } from '../lib/notes';
 
 const posts = (await getCollection('posts')).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
 );
 
 const tagCounts = new Map<string, number>();
-for (const post of posts) {
-  for (const tag of post.data.tags) {
+for (const item of [...posts.map(post => post.data), ...notes]) {
+  for (const tag of item.tags || []) {
     tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
   }
 }
@@ -29,7 +31,7 @@ const tags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
         class="tag-filter-btn px-2.5 py-1 rounded-full cursor-pointer transition"
         data-tag=""
         style="background: var(--b-accent); color: #fff; font-weight: 600;"
-      >全部 ({posts.length})</button>
+      >全部 ({posts.length + notes.length})</button>
       {tags.map(([tag, count]) => (
         <button
           type="button"
@@ -45,35 +47,12 @@ const tags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
     <div id="tagged-posts">
       {posts.map((post) => (
         <div data-post-tags={JSON.stringify(post.data.tags)}>
-          <a
-            href={withBase(`posts/${post.data.slug}/`)}
-            class="group block py-5 border-b transition"
-            style="border-color: var(--b-border);"
-          >
-            <div class="flex flex-wrap items-center gap-2 text-xs mb-2" style="color: var(--b-muted);">
-              <time class="tabular-nums" datetime={post.data.date.toISOString()}>
-                {post.data.date.toISOString().slice(0, 10)}
-              </time>
-              <span>·</span>
-              <span>{estimateReadingMinutes(post.body)} 分钟阅读</span>
-            </div>
-            <h2 class="text-base sm:text-lg font-semibold leading-snug mb-1.5 group-hover:underline" style="text-underline-offset: 4px;">
-              {post.data.title}
-            </h2>
-            {(() => {
-              const snippet = summaryOrExcerpt(post.data.summary, post.body, 130);
-              return snippet ? (
-                <p class="text-sm leading-relaxed mb-3 line-clamp-2" style="color: var(--b-muted);">{snippet}</p>
-              ) : null;
-            })()}
-            {post.data.tags.length > 0 && (
-              <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--b-muted);">
-                {post.data.tags.map((tag) => (
-                  <span class="px-2 py-0.5 rounded" style="background: var(--b-surface);">#{tag}</span>
-                ))}
-              </div>
-            )}
-          </a>
+          <PostCard post={post} />
+        </div>
+      ))}
+      {notes.map((note) => (
+        <div class="mt-3" data-post-tags={JSON.stringify(note.tags || [])}>
+          <NoteCard note={note} />
         </div>
       ))}
     </div>
