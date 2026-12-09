@@ -2,7 +2,6 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Giscus from '../../components/Giscus.astro';
-import siteConfig from '../../../site.config.json';
 import { estimateReadingMinutes, withBase } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -25,7 +24,6 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const readingMinutes = estimateReadingMinutes(post.body);
 const dateStr = post.data.date.toISOString().slice(0, 10);
 const updatedStr = post.data.updated?.toISOString().slice(0, 10);
-const showPageViews = siteConfig.analytics?.enableBusuanzi !== false;
 ---
 
 <BaseLayout
@@ -41,9 +39,7 @@ const showPageViews = siteConfig.analytics?.enableBusuanzi !== false;
         <time class="tabular-nums" datetime={post.data.date.toISOString()}>{dateStr}</time>
         {updatedStr && updatedStr !== dateStr && <span>· 更新于 {updatedStr}</span>}
         <span>· {readingMinutes} 分钟阅读</span>
-        {showPageViews && (
-          <span id="busuanzi_container_page_pv" style="display:none;">· <span id="busuanzi_value_page_pv"></span> 次阅读</span>
-        )}
+        <span id="umami-page-stats" class="tabular-nums" style="display: none;">· <span id="umami-page-pv"></span> 次阅读</span>
         {post.data.tags.length > 0 && (
           <div class="flex flex-wrap gap-1.5">
             {post.data.tags.map((tag) => (
