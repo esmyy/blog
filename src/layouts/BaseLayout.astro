@@ -36,13 +36,11 @@ const hasGuestbook = Boolean(giscus.repo && giscus.repoId && giscus.categoryId);
 const analytics = siteConfig.analytics || {
   umamiScriptURL: '',
   umamiWebsiteId: '',
-  umamiShareURL: '',
   posthogKey: '',
   posthogHost: 'https://us.i.posthog.com',
   posthogSessionReplay: false,
   goatcounterCode: '',
 };
-const umamiShareURL = (analytics.umamiShareURL || '').trim();
 const posthogKey = analytics.posthogKey || '';
 const rawPosthogHost = (analytics.posthogHost || 'https://us.i.posthog.com').replace(/\/+$/, '');
 const posthogHost = rawPosthogHost === 'https://us.posthog.com'
@@ -196,14 +194,7 @@ const posthogSessionReplay = Boolean(analytics.posthogSessionReplay);
 
       <!-- Footer -->
       <footer class="border-t py-5 flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color: var(--b-border); color: var(--b-muted);">
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>© {year} {siteConfig.author}</span>
-          {umamiShareURL && (
-            <span id="umami-site-stats" class="tabular-nums" style="display: none;">
-              · <span id="umami-site-uv"></span> 访客 · <span id="umami-site-pv"></span> 浏览
-            </span>
-          )}
-        </div>
+        <div>© {year} {siteConfig.author}</div>
         <div class="flex items-center gap-4">
           {hasGuestbook && <a href={withBase('guestbook/')} class="hover:underline">留言板</a>}
           {hasAbout && <a href={withBase('about/')} class="hover:underline">关于</a>}
@@ -348,130 +339,5 @@ const posthogSessionReplay = Boolean(analytics.posthogSessionReplay);
         }, true);
       })();
     </script>
-
-    {umamiShareURL && (
-      <script is:inline define:vars={{ umamiShareURL }}>
-        (function () {
-          const START_AT = 1577836800000;
-          const CACHE_KEY = 'umami-share-auth:' + umamiShareURL;
-          const CACHE_TTL_MS = 15 * 60 * 1000;
-
-          function resolveCandidates(raw) {
-            try {
-              const u = new URL(raw.trim());
-              const m = u.pathname.match(/^\/(analytics\/(?:us|eu)\/)?share\/([^/?#]+)/);
-              if (!m) return [];
-              const prefix = m[1] || '';
-              const shareId = m[2];
-              if (u.hostname === 'cloud.umami.is' && !prefix) {
-                return [
-                  { apiBase: u.origin + '/analytics/us/api', shareId },
-                  { apiBase: u.origin + '/analytics/eu/api', shareId },
-                ];
-              }
-              return [{ apiBase: u.origin + '/' + prefix + 'api', shareId }];
-            } catch {
-              return [];
-            }
-          }
-
-          function readMetric(val) {
-            if (typeof val === 'number' && Number.isFinite(val)) return val;
-            if (val && typeof val.value === 'number' && Number.isFinite(val.value)) return val.value;
-            return null;
-          }
-
-          async function getShareAuth(forceRefresh) {
-            if (!forceRefresh) {
-              try {
-                const raw = sessionStorage.getItem(CACHE_KEY);
-                if (raw) {
-                  const cached = JSON.parse(raw);
-                  if (cached && cached.token && cached.websiteId && cached.apiBase && (Date.now() - cached.ts) < CACHE_TTL_MS) {
-                    return cached;
-                  }
-                }
-              } catch {}
-            }
-            for (const c of resolveCandidates(umamiShareURL)) {
-              try {
-                const res = await fetch(c.apiBase + '/share/' + encodeURIComponent(c.shareId));
-                if (!res.ok) continue;
-                const data = await res.json();
-                if (data && data.token && data.websiteId) {
-                  const auth = { apiBase: c.apiBase, websiteId: data.websiteId, token: data.token, ts: Date.now() };
-                  try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(auth)); } catch {}
-                  return auth;
-                }
-              } catch {}
-            }
-            return null;
-          }
-
-          async function fetchStats(auth, pathFilter) {
-            const params = new URLSearchParams({
-              startAt: String(START_AT),
-              endAt: String(Date.now()),
-            });
-            if (pathFilter) params.set('path', pathFilter);
-            const url = auth.apiBase + '/websites/' + encodeURIComponent(auth.websiteId) + '/stats?' + params.toString();
-            const res = await fetch(url, { headers: { 'x-umami-share-token': auth.token } });
-            if (res.status === 401) return { unauthorized: true };
-            if (!res.ok) return null;
-            return await res.json();
-          }
-
-          async function run() {
-            const siteEl = document.getElementById('umami-site-stats');
-            const uvEl = document.getElementById('umami-site-uv');
-            const pvEl = document.getElementById('umami-site-pv');
-            const pageEl = document.getElementById('umami-page-stats');
-            const pagePvEl = document.getElementById('umami-page-pv');
-            if (!siteEl && !pageEl) return;
-
-            let auth = await getShareAuth(false);
-            if (!auth) return;
-
-            async function query(pathFilter) {
-              let data = await fetchStats(auth, pathFilter);
-              if (data && data.unauthorized) {
-                auth = await getShareAuth(true);
-                if (!auth) return null;
-                data = await fetchStats(auth, pathFilter);
-              }
-              return data && !data.unauthorized ? data : null;
-            }
-
-            if (siteEl && uvEl && pvEl) {
-              const siteStats = await query('');
-              const uv = readMetric(siteStats && siteStats.visitors);
-              const pv = readMetric(siteStats && siteStats.pageviews);
-              if (uv !== null && pv !== null) {
-                uvEl.textContent = uv.toLocaleString('en-US');
-                pvEl.textContent = pv.toLocaleString('en-US');
-                siteEl.style.display = '';
-              }
-            }
-
-            if (pageEl && pagePvEl) {
-              const pathname = window.location.pathname || '/';
-              let pageStats = await query(pathname);
-              let pagePv = readMetric(pageStats && pageStats.pageviews);
-              if ((pagePv === null || pagePv === 0) && pathname.length > 1 && pathname.endsWith('/')) {
-                const altStats = await query(pathname.slice(0, -1));
-                const altPv = readMetric(altStats && altStats.pageviews);
-                if (altPv !== null && altPv > (pagePv || 0)) pagePv = altPv;
-              }
-              if (pagePv !== null) {
-                pagePvEl.textContent = pagePv.toLocaleString('en-US');
-                pageEl.style.display = '';
-              }
-            }
-          }
-
-          run();
-        })();
-      </script>
-    )}
   </body>
 </html>
